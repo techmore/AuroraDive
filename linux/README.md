@@ -85,7 +85,7 @@ The mic key toggles a small click-through indicator. The audio cues follow the c
 
 For optional faster CPU dictation, see the [Parakeet setup](parakeet/README.md). It keeps the model loaded between recordings and falls back to Whisper on a client error.
 
-Run `./linux/ane-status` for a read-only hardware inventory. Whisper is the default. The experimental `AURORADIVE_STT=ane` worker needs a separately provisioned Parakeet runtime. Read [the ANE verification plan](ANE.md) before enabling it. M1 Pro inference has not been verified.
+Run `./linux/ane-status` for a read-only hardware inventory. Whisper is the default. The experimental `AURORADIVE_STT=ane` worker needs a separately provisioned Parakeet runtime. Read [the ANE verification plan](ANE.md) before enabling it. The M1 Pro passed the reference test. Live dictation latency with this adapter remains unverified.
 
 ## Live transcription
 

@@ -2,7 +2,7 @@
 
 **31 December 2026 · M1 Pro (T6000/H13) · NixOS aarch64**
 
-Try [Joshua Warren’s Parakeet runtime v0.7.58](https://github.com/joshuaswarren/omarchy-mlx/releases/tag/v0.7.58) as a separate local recognizer. Keep Whisper CPU as the default until a local recording passes the checks below. No hardware test or driver change was performed for this review.
+Try [Joshua Warren’s Parakeet runtime v0.7.58](https://github.com/joshuaswarren/omarchy-mlx/releases/tag/v0.7.58) as a separate local recognizer. Keep Whisper CPU as the default until a local recording passes the checks below. Local hardware verification passed on kernel 7.3.0-87d21ba70286. No driver settings were changed.
 
 ## What is compatible
 
@@ -25,3 +25,11 @@ Try [Joshua Warren’s Parakeet runtime v0.7.58](https://github.com/joshuaswarre
    Use a private temporary work directory and a known 16 kHz mono test WAV. The runtime chunks audio longer than 30 seconds. Check the exit status and read `result/transcript.txt` only on success. Remove the working directory after the comparison.
 3. Compare identical test clips against the existing Whisper path. Record word errors, cold start, warm latency, cancellation and resume behavior. Check whether repeated invocations incur model startup again. A warm repeat within one process does not measure per-key latency.
 4. Connect the optional worker behind the dictation button. On setup failure or timeout, explicitly return to Whisper for the same audio. On user cancellation, discard the audio and emit nothing. Never paste twice. Keep the current PipeWire capture and clipboard handling independent of the recognizer.
+
+## M1 Pro results from 31 December 2026
+
+On the 14-inch T6000, the pinned v0.7.58 verification passed all seven checks. The report assigned 13,701 encoder operations to the ANE and zero to the GPU. The driver recorded one job and 207.9 ms busy. The entire cold reference pipeline took 89.64 seconds including Vulkan shader compilation. Include shaderc on PATH for glslc. Without a shader compiler the mel frontend stopped before submitting a job.
+
+Two passes over the same 3.69-second synthetic English recording returned the expected ten words. The pipeline took 3.77 seconds on pass one and 1.16 seconds on pass two in the same process. The device counter reached three jobs and wedged stayed zero. These are functional checks under heavy concurrent compilation, not idle benchmarks. Only the encoder ran on the ANE. Audio preparation, decoding and text insertion still take time.
+
+The CLI processes complete clips. Starting it separately for each draft would lose the session reuse measured here. Compare a resident worker against an incremental streaming recognizer before switching the live mic.

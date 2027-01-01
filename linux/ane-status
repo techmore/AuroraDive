@@ -66,4 +66,4 @@ if [[ -n $static ]]; then printf 'libane static archive: %s\n' "$static"; fi
 for tool in omarchy-ane-run ane-selfcheck mlx-omarchy-parakeet; do
     printf '%s: %s\n' "$tool" "$(type -P "$tool" || echo 'not on PATH')"
 done
-echo 'Read-only inventory. Device counters cover all clients. Speech acceleration is unverified.'
+echo 'Read-only inventory. Device counters cover all clients. Use the reference checks to verify speech acceleration.'
