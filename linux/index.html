@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AuroraDive · Linux playground</title>
+<style>
+:root{--paper:#f6f7f2;--ink:#172820;--muted:#52675e;--rule:#d6dfd7;--green:#11654e;--mint:#bff695;--mono:ui-monospace,"DejaVu Sans Mono",monospace}
+*{box-sizing:border-box}body{background:var(--paper);margin:0;color:var(--ink);font:16px/1.55 system-ui,sans-serif}main,header,footer{width:min(1240px,91vw);margin:auto}
+button,input{font:inherit}button,a{color:inherit}button{cursor:pointer;border:0;background:none}a{text-decoration:none}a:hover{text-decoration:underline}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #358ce6;outline-offset:4px}
+header,nav,.brand,.row,.toolbar,.bar,.dock,footer{display:flex;align-items:center}header,footer,.row{justify-content:space-between}header{height:83px;border-bottom:1px solid var(--rule)}.brand{font-weight:780;letter-spacing:-1px;font-size:23px;gap:10px}nav{gap:30px;font-size:14px;font-weight:550}.tag,.eyebrow,.num,.state,dt{font:600 11px/1.4 var(--mono);text-transform:uppercase;letter-spacing:1.2px}.tag{padding:7px 11px;border:1px solid var(--rule);border-radius:6px;letter-spacing:.7px;color:var(--green)}
+.hero{display:grid;grid-template-columns:minmax(290px, .82fr) minmax(0,1.6fr);align-items:center;gap:5%;padding:62px 0 68px}.eyebrow{display:flex;align-items:center;gap:9px;color:var(--green)}.eyebrow:before{content:"";height:8px;width:8px;border-radius:50%;background:#35a77c;box-shadow:0 0 0 4px #e2efe4}
+h1,h2,h3,p,dl,dd,figure{margin:0}h1{font-size:clamp(48px,5.25vw,78px);line-height:1.01;letter-spacing:-.064em;font-weight:690;margin:23px 0 20px}h1 em{font-weight:400;font-family:Georgia,serif;color:var(--green);letter-spacing:-.05em}p,dd,figcaption{color:var(--muted)}.intro{max-width:375px;font-size:17px}.choices{margin-top:30px;display:grid;gap:5px}.choice{border:1px solid transparent;padding:13px 15px;display:flex;align-items:center;gap:13px;border-radius:11px;text-align:left;font-size:15px;font-weight:600}.choice:hover{background:#e9eee7}.choice[aria-pressed=true]{background:#fff;border-color:#cbdace;box-shadow:0 3px 6px #18392009}.choice svg{width:21px;height:21px;stroke:var(--green);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.choice span{margin-left:auto;font-size:19px;color:var(--green);opacity:0}.choice[aria-pressed=true] span{opacity:1}
+.screen{isolation:isolate;position:relative;overflow:hidden;border-radius:22px;aspect-ratio:1.38;background:#122535;color:white;box-shadow:0 16px 32px #1e353213;container-type:inline-size}.sky{position:absolute;width:100%;height:100%;z-index:-1;inset:0}.toolbar{height:6.6%;background:#0c192ab8;padding:0 3.5%;gap:1.6%;font-size:1.7cqw;letter-spacing:.03em}.toolbar b{font-weight:560}.toolbar time{margin-left:auto}.toolbar svg{width:2cqw;height:2cqw}
+.window{position:absolute;left:13%;top:17.5%;width:74%;height:53%;border-radius:1.75cqw;color:#172331;background:#f9fbfd;box-shadow:0 2cqw 6cqw #05152559;font-size:2cqw;overflow:hidden}.bar{height:17%;background:#e6ecf0;justify-content:space-between;padding:0 4%;font-weight:560;font-size:1.78cqw}.bar span{letter-spacing:.22em}.workspace{height:83%;display:flex}.side{width:27%;background:#edf2f6;padding:5% 2%;display:flex;flex-direction:column;gap:1cqw;color:#54606a;font-size:1.67cqw}.side div{padding:.85cqw 1cqw}.side div:first-child{background:#d6e5f6;color:#195487;border-radius:.6cqw}.files{display:grid;grid-template-columns:repeat(3,1fr);width:73%;align-items:center;padding:0 2%;padding-bottom:2%}.folder{display:grid;place-items:center;gap:1cqw;position:relative;font-size:1.78cqw;font-weight:540}.folder>svg:first-child{width:8.6cqw;height:7.6cqw;filter:drop-shadow(0 .4cqw .3cqw #05203b18)}.ring{position:absolute;width:115%;height:184%;inset:-42% -7.5%;pointer-events:none;display:none;overflow:visible}.selected .ring{display:block}.ring path{fill:none;stroke:#ed533a;stroke-width:4;stroke-linecap:round;stroke-dasharray:1;animation:draw .65s ease-out both}@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.dock{position:absolute;left:9%;right:9%;height:15%;bottom:7%;padding:0 2.2%;gap:2.2cqw;border:1px solid #ffffff42;border-radius:10cqw;background:#0c192ae8;box-shadow:0 1cqw 4cqw #05152644}.mic{height:72%;aspect-ratio:1;flex-shrink:0;background:var(--mint);border-radius:50%;color:#10312a;display:grid;place-items:center;padding:0}.mic:hover{background:#dcffc1}.mic svg{width:49%;height:49%;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round}.mic[aria-pressed=true]{background:#ffa797}.mic[aria-pressed=true] svg{display:none}.mic[aria-pressed=true]:after{content:"";width:35%;height:35%;background:#2a1923;border-radius:20%}.state{color:#b7dbc9;font-size:1.42cqw;letter-spacing:.09em}.response{font-size:2.06cqw;font-weight:540;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.say{min-width:0;flex:1}.wave{height:50%;display:flex;align-items:center;gap:.45cqw;margin-right:1.5cqw}.wave i{display:block;width:.38cqw;border-radius:1cqw;background:var(--mint);height:var(--h)}.listening i{animation:pulse .55s alternate infinite ease-in-out;animation-delay:var(--t)}@keyframes pulse{to{height:14%}}
+#note{position:absolute;inset:17% 0 0;padding:4% 6%;background:#fff}#note small{font:600 1.4cqw var(--mono);letter-spacing:.1em;color:#5d756d}#note p{font-size:3cqw;margin-top:1.8cqw;line-height:1.45;max-width:90%;color:#223f36}#note p:after{content:"";border-right:2px solid #159674;margin-left:.35cqw}
+figcaption{font-size:13px;margin-top:16px;text-align:center}.section{border-top:1px solid var(--rule);padding:46px 0 56px}h2{font-size:clamp(30px,3.2vw,44px);letter-spacing:-.05em;font-weight:660;line-height:1.12}.num{color:var(--green)}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:30px 40px;margin-top:36px}.grid>div{border-top:1px solid var(--rule);padding-top:17px}dt{color:var(--green);margin-bottom:10px}.later{color:#8c5917}h3{font-size:20px;letter-spacing:-.45px;margin-bottom:6px}dd{font-size:15px}kbd{white-space:nowrap;font:12px var(--mono);padding:2px 5px;border-radius:4px;background:#e7ece6}.dev{display:grid;grid-template-columns:1fr 1.6fr;gap:6%}.dev p{margin:16px 0 20px;font-size:15px}.dev a{color:var(--green);font-weight:600}.terminal{background:#112922;padding:14px 23px;border-radius:16px;color:#f9fff6;align-self:start}.command{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid #ffffff1f}.command:last-child{border:0}.command code{font:14px var(--mono);overflow-wrap:anywhere}.command code:before{content:"$ ";color:var(--mint)}.command button{padding:6px 10px;border-radius:6px;color:var(--mint);font-size:12px;background:#ffffff0c;margin-left:auto}.command button:hover{background:#ffffff1c}footer{padding:23px 0 40px;border-top:1px solid var(--rule);font-size:13px;color:var(--muted)}
+@media(max-width:900px){.hero{grid-template-columns:1fr;padding:38px 0;gap:25px}h1 br{display:none}h1{font-size:clamp(44px,7.6vw,66px)}.intro{max-width:620px}.choices{display:flex;gap:3px;margin-top:18px;flex-wrap:wrap}.choice{padding:10px;gap:8px;font-size:14px}.choice span{display:none}.screen{max-height:580px}.grid{grid-template-columns:1fr 1fr}.dev{grid-template-columns:1fr;gap:25px}}
+@media(max-width:600px){header{height:68px}.brand{font-size:20px}nav{gap:14px;font-size:13px}.tag{display:none}.grid{grid-template-columns:1fr;gap:18px}.hero{padding:32px 0 38px}.choice{font-size:12px;padding:8px;gap:5px}.choice svg{width:16px;height:16px}.intro{font-size:15px}.screen{border-radius:14px;aspect-ratio:1.1}.dock{left:4%;right:4%;bottom:6%;height:17%}.state{font-size:2.1cqw}.response{font-size:2.75cqw}.window{width:88%;left:6%;top:14%}.folder,.bar,.side{font-size:2.15cqw}.window .folder>svg:first-child{width:11cqw;height:10cqw}.section{padding:34px 0}.terminal{padding:8px 16px}.command code{font-size:12px}figcaption{font-size:12px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="microphone" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></symbol>
+<symbol id="folder" viewBox="0 0 78 65"><path d="M2 12Q2 6 8 6H29L37 14H70Q76 14 76 20V54Q76 60 70 60H8Q2 60 2 54Z" fill="#377bb9"/><rect x="7" y="18" width="64" height="24" rx="3" fill="#d8edff"/><path d="M1 28Q1 23 7 23H71Q77 23 77 28L75 55Q75 60 69 60H9Q3 60 3 55Z" fill="url(#blue)"/></symbol>
+<linearGradient id="blue" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#75c9fc"/><stop offset="1" stop-color="#4699e1"/></linearGradient>
+</defs></svg>
+<header><a href="#" class="brand"><svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#125741"/><path d="M6 25L16 8L22 18L25 13L31 25H24L16 13L10 25Z" fill="#c4fc9e"/><circle cx="17" cy="24" r="3" fill="#f1ffe7"/></svg>AuroraDive</a><nav><a href="#progress">Progress</a><a href="#features">Features</a><a href="#develop">Develop</a><span class="tag">Linux · Preview</span></nav></header>
+<main>
+<section class="hero" aria-label="Interactive walkthrough">
+<div><div class="eyebrow">KDE Wayland playground</div><h1>Speak to<br> your <em>desktop.</em></h1>
+<p class="intro">Dictate a note, find a folder, or hear which apps are open. Try a simulated command below.</p>
+<div class="choices" aria-label="Demo commands">
+<button class="choice" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M18 5C10 2 2 8 3 15S22 22 21 11Q20 4 11 6"/></svg>Circle Projects<span>↗</span></button>
+<button class="choice" aria-pressed="false"><svg viewBox="0 0 24 24"><use href="#microphone"/></svg>Dictate a note<span>↗</span></button>
+<button class="choice" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9H21M9 9V20"/></svg>List open apps<span>↗</span></button>
+</div></div>
+<figure><div class="screen">
+<svg class="sky" viewBox="0 0 760 550" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<defs><linearGradient id="night" x2=".45" y2="1"><stop stop-color="#101f40"/><stop offset=".47" stop-color="#146c75"/><stop offset=".8" stop-color="#9be4bb"/><stop offset="1" stop-color="#ebc68b"/></linearGradient><linearGradient id="aurora" x2=".2" y2="1"><stop stop-color="#08b5c8" stop-opacity="0"/><stop offset=".68" stop-color="#68efbb" stop-opacity=".63"/><stop offset="1" stop-color="#cdff92"/></linearGradient><filter id="blur"><feGaussianBlur stdDeviation="9"/></filter></defs>
+<rect width="760" height="550" fill="url(#night)"/>
+<g fill="#fff" opacity=".65" id="stars"></g>
+<g filter="url(#blur)"><path d="M-30 -140L790 -280V230Q710 64 559 106T230 150T-20 270Z" fill="url(#aurora)"/><path d="M-10 315Q183 72 345 137T780 18V-135L-10 130Z" fill="url(#aurora)" opacity=".6"/></g>
+<path fill="#38767e" d="M0 359L83 299L124 345L216 282L312 351L433 295L496 334L560 267L603 319L650 294L728 354L760 328V550H0Z"/>
+<path fill="#224a61" d="M0 299L112 391L184 341L272 413L341 370L423 414L526 309L619 388L701 309L760 336V550H0Z"/>
+<path fill="#14354b" d="M0 387L95 345L170 410L271 380L363 443L461 397L559 436L659 377L760 344V550H0Z"/>
+<path fill="#0c2538" d="M0 412Q146 389 300 476T760 392V550H0Z"/><g id="trees" fill="#0b2334"/></svg>
+<div class="toolbar"><svg viewBox="0 0 20 20" fill="#c4fc9e"><path d="M0 17L9 2L19 17H14L9 9L5 17Z"/></svg><b>Plasma</b><time>10:24</time><svg viewBox="0 0 20 20" stroke="white" fill="none" stroke-width="2"><path d="M1 7Q10 0 19 7M4 11Q10 6 16 11M7 14Q10 12 13 14M9 17H11"/></svg></div>
+<div class="window"><div class="bar"><span>‹　›</span><b id="title">Home — Dolphin</b><span>−　□　×</span></div><div class="workspace"><div class="side"><div>⌂　Home</div><div>↓　Downloads</div><div>☆　Favorites</div><div>◷　Recent</div></div><div class="files" id="files"></div></div>
+<div id="note" hidden><small>New note</small><p id="transcript"></p></div></div>
+<div class="dock"><button class="mic" aria-label="Simulate microphone" aria-pressed="false"><svg viewBox="0 0 24 24"><use href="#microphone"/></svg></button><div class="say" aria-live="polite"><div class="state">Guide · Demo</div><div class="response">I found Projects.</div></div><div class="wave" aria-hidden="true"></div></div>
+</div><figcaption>Click the mic to replay the selected demo. No recording or screen access.</figcaption></figure>
+</section>
+<section class="section" id="progress"><div class="row"><h2>Build progress</h2><span class="num" id="sync">Local build</span></div>
+<dl class="grid" id="tasks"></dl><a href="PARITY.md">Feature checklist ↗</a> · <a href="RESEARCH.md">Research and benchmarks ↗</a></section>
+<script>
+let previous="";
+window.auroraStatus=rows=>{
+ const tasks=document.getElementById("tasks");
+ if(JSON.stringify(rows)!==previous){
+ previous=JSON.stringify(rows);
+ tasks.replaceChildren(...rows.map(([stage,name,detail])=>{
+ const box=document.createElement("div"),dt=document.createElement("dt"),dd=document.createElement("dd"),h=document.createElement("h3");
+ dt.textContent=stage;h.textContent=name;dd.append(h,detail);box.append(dt,dd);return box;
+ }));
+ }
+ document.getElementById("sync").textContent="Checked "+new Date().toLocaleTimeString();
+};
+function updateStatus(){
+ if(document.hidden)return;
+ const script=document.createElement("script");
+ script.src="status.js?t="+Date.now();
+ script.onload=()=>script.remove();
+ script.onerror=()=>{script.remove();document.getElementById("sync").textContent="Open with status.js alongside";};
+ document.head.append(script);
+}
+updateStatus();setInterval(updateStatus,15000);document.addEventListener("visibilitychange",updateStatus);
+</script>
+<section class="section" id="features"><div class="row"><h2>Inside AuroraDive</h2><span class="num">01 / Features</span></div>
+<dl class="grid">
+<div><dt>Local · Dictation</dt><dd><h3>Speak, then paste</h3>Toggle dictation with <kbd>Shift + Mic</kbd> or <kbd>Meta + Shift + D</kbd>. Paste your transcript with <kbd>Ctrl + V</kbd>.</dd></div>
+<div><dt>Local · Recognition</dt><dd><h3>Whisper on CPU</h3>Whisper.cpp turns English speech into text locally. Download the model once during setup.</dd></div>
+<div><dt>Local · Desktop</dt><dd><h3>Ask what's open</h3>Cua Driver reads visible app names. Its list may miss Wayland windows, and the integration issues no clicks.</dd></div>
+<div><dt>Optional · Speech</dt><dd><h3>Hear a response</h3>Run Qwen3-TTS CustomVoice 0.6B locally for spoken replies, or use the lighter eSpeak NG default.</dd></div>
+<div><dt class="later">Prototype · Overlay</dt><dd><h3>Point things out</h3>The guide marks a unique text match in a screenshot. The KDE prototype can display a temporary message or ring.</dd></div>
+<div><dt class="later">Research · Apple silicon</dt><dd><h3>Neural Engine</h3>Speech runs on the CPU today. ANE support still needs a compatible speech runtime and hardware tests.</dd></div>
+</dl></section>
+<section class="section dev" id="develop"><div><div class="num">02 / Develop</div><h2>Try it on NixOS</h2><p>Run these from the project root on ARM64 KDE. Setup downloads models and builds the optional Qwen server. Install the shortcuts once. Running mic starts recording. Launch voice and overlay separately.</p><a href="README.md">Read the Linux guide ↗</a></div>
+<div class="terminal"><div class="command"><code>./linux/setup --qwen</code></div><div class="command"><code>./linux/install-mic</code></div><div class="command"><code>./linux/mic</code></div><div class="command"><code>./linux/voice</code></div><div class="command"><code>./linux/overlay 'Hello'</code></div></div></section>
+</main><footer><span>AuroraDive · Linux preview</span><a href="#">Back to top ↑</a></footer>
+<script>
+const $=s=>document.querySelector(s), choices=[...document.querySelectorAll('.choice')];
+let seed=82;const rand=()=>((seed=seed*16807%2147483647)/2147483647);
+for(let i=0;i<95;i++)$('#stars').insertAdjacentHTML('beforeend','<circle cx="'+rand()*760+'" cy="'+rand()*235+'" r="'+(.4+rand())+'"/>');
+for(let i=0;i<115;i++){let x=i*7,h=10+rand()*51,y=409+Math.sin(x/760*Math.PI)*81;$('#trees').insertAdjacentHTML('beforeend','<path transform="translate('+x+' '+y+') scale('+(h/50)+')" d="M0 -50L-8 -23H-5L-13 -8H-10L-17 5H17L10 -8H13L5 -23H8Z"/>')}
+for(let i=0;i<17;i++)$('.wave').insertAdjacentHTML('beforeend','<i style="--h:'+(18+rand()*80)+'%;--t:-'+rand()+'s"></i>');
+for(const name of ['Documents','Projects','Pictures'])$('#files').insertAdjacentHTML('beforeend','<div class="folder"><svg viewBox="0 0 78 65"><use href="#folder"/></svg>'+name+'<svg class="ring" viewBox="0 0 160 160"><path pathLength="1" d="M118 19C73 2 17 25 10 79S63 155 114 138S165 30 104 19Q81 14 48 29"/></svg></div>');
+let selected=0,timer;const mic=$('.mic'),target=$('.folder:nth-child(2)');
+function display(mode,response){$('.state').textContent=mode+' · Demo';$('.response').textContent=response}
+function finish(){clearTimeout(timer);mic.setAttribute('aria-pressed','false');$('.wave').classList.remove('listening');target.classList.toggle('selected',selected===0);$('#note').hidden=selected!==1;$('#title').textContent=selected===1?'Untitled — Kate':'Home — Dolphin';$('#transcript').textContent='Check the microphone before the team call.';display(...[['Guide','I found Projects.'],['Dictation','Your note is ready to paste.'],['Apps','I see Dolphin and Kate.']][selected])}
+function replay(i){clearTimeout(timer);selected=i;choices.forEach((el,n)=>el.setAttribute('aria-pressed',String(n===i)));target.classList.remove('selected');$('#note').hidden=i!==1;$('#title').textContent=i===1?'Untitled — Kate':'Home — Dolphin';$('#transcript').textContent='';mic.setAttribute('aria-pressed','true');$('.wave').classList.add('listening');display('Listening',['“Circle Projects”','“Check the microphone before the team call”','“What apps are open?”'][i]);timer=setTimeout(finish,1450)}
+mic.onclick=()=>mic.getAttribute('aria-pressed')==='true'?finish():replay(selected);choices.forEach((el,i)=>el.onclick=()=>replay(i));finish();
+for(const line of document.querySelectorAll('.command')){const btn=document.createElement('button'),code=line.querySelector('code');btn.textContent='Copy';btn.setAttribute('aria-label','Copy '+code.textContent);btn.onclick=async()=>{try{await navigator.clipboard.writeText(code.textContent);btn.textContent='Copied'}catch{const range=document.createRange();range.selectNodeContents(code);getSelection().removeAllRanges();getSelection().addRange(range);btn.textContent='Ctrl + C'}setTimeout(()=>btn.textContent='Copy',1800)};line.append(btn)}
+</script>
+</body></html>

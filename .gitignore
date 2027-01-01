@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+*.wav
+*.pcm
+*.gguf
+*.bin
+.env*
+.venv/
+result

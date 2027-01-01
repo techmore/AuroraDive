@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# Read metadata only. Never open an accelerator, load a library, or run a workload.
+set -eu
+shopt -s nullglob
+
+read_field() {
+    if [[ -r $1 ]]; then
+        tr '\0' '\n' < "$1" | head -n 1
+    else
+        echo unknown
+    fi
+}
+
+dt=/sys/firmware/devicetree/base
+printf 'Machine: %s\nKernel: %s\n' "$(read_field "$dt/model")" "$(uname -r)"
+chip=''
+if [[ -r $dt/compatible ]]; then
+    chip=$(tr '\0' '\n' < "$dt/compatible" | sed -n '/^apple,t[0-9]*$/p' | head -n 1)
+fi
+printf 'Chip: %s\n' "${chip:-unknown}"
+found=0
+for node in /sys/class/accel/accel[0-9]*; do
+    dev=$node/device
+    driver=unbound
+    if [[ -L $dev/driver ]]; then
+        driver=$(basename "$(readlink "$dev/driver")")
+    fi
+    compatible=$(read_field "$dev/of_node/compatible")
+    [[ $driver == ane || $driver == apple-ane || $compatible == apple,*-ane ]] || continue
+    found=1
+    path=/dev/accel/${node##*/}
+    access=missing
+    if [[ -c $path ]]; then
+        access=denied
+        if [[ -r $path && -w $path ]]; then access=read/write
+        elif [[ -r $path ]]; then access=read-only
+        elif [[ -w $path ]]; then access=write-only
+        fi
+    fi
+    printf 'Device: %s (%s)\nDriver: %s\nCurrent user access: %s\n' "$path" "$compatible" "$driver" "$access"
+    jobs= busy=
+    if [[ -r $dev/ane_stats ]]; then
+        jobs=$(awk '$1 == "jobs" {print $2; exit}' "$dev/ane_stats")
+        busy=$(awk '$1 == "busy_ns" {print $2; exit}' "$dev/ane_stats")
+    fi
+    printf 'Device jobs: %s\nBusy ns: %s\nWedged: %s\n' "${jobs:-unknown}" "${busy:-unknown}" "$(read_field "$dev/wedged")"
+done
+if (( !found )); then echo 'No Apple ANE accelerator found in /sys/class/accel.'; fi
+
+dirs=(/usr/lib /usr/lib64 /usr/local/lib /usr/lib/aarch64-linux-gnu /run/current-system/sw/lib
+      "/etc/profiles/per-user/${USER:-$(id -un)}/lib" "$HOME/.local/lib" "$HOME/.nix-profile/lib")
+IFS=: read -ra extra <<< "${LD_LIBRARY_PATH:-}"
+library= static=
+for dir in "${extra[@]}" "${dirs[@]}"; do
+    [[ -n $dir ]] || continue
+    for candidate in "$dir"/libane.so "$dir"/libane.so.[0-9]*; do
+        if [[ -r $candidate ]]; then library=$candidate; break 2; fi
+    done
+    if [[ -r $dir/libane.a ]]; then static=$dir/libane.a; fi
+done
+if [[ -z $library ]] && command -v ldconfig >/dev/null; then
+    library=$(ldconfig -p 2>/dev/null | awk '$1 ~ /^libane\.so(\.|$)/ {print $NF; exit}')
+fi
+printf 'libane shared library: %s\n' "${library:-not found in library paths}"
+if [[ -n $static ]]; then printf 'libane static archive: %s\n' "$static"; fi
+for tool in omarchy-ane-run ane-selfcheck mlx-omarchy-parakeet; do
+    printf '%s: %s\n' "$tool" "$(type -P "$tool" || echo 'not on PATH')"
+done
+echo 'Read-only inventory. Device counters cover all clients. Speech acceleration is unverified.'

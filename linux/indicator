@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -eu
+[[ -n ${WAYLAND_DISPLAY:-} ]] || { echo "AuroraDive requires Wayland." >&2; exit 1; }
+layer=$(nix build --no-link --print-out-paths nixpkgs#kdePackages.layer-shell-qt)/lib/qt-6
+export QT_PLUGIN_PATH="$layer/plugins${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}"
+export QT_QPA_PLATFORM=wayland QT_WAYLAND_SHELL_INTEGRATION=layer-shell
+export QML_IMPORT_PATH="$layer/qml${QML_IMPORT_PATH:+:$QML_IMPORT_PATH}"
+script="$(dirname "$0")/indicator.py"
+if python3 -B -c 'import PyQt6.QtQml' 2>/dev/null; then
+    exec python3 -B "$script"
+fi
+exec nix shell --impure --expr 'with (builtins.getFlake "nixpkgs").legacyPackages.${builtins.currentSystem}; python3.withPackages (p: [p.pyqt6])' \
+    --command python3 -B "$script"

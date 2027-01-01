@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -eu
+root=$(cd "$(dirname "$0")" && pwd)
+socket="$XDG_RUNTIME_DIR/auroradive-mic"
+if [[ -S "$socket" ]] && command -v nc >/dev/null; then
+  case ${1:-} in
+    --show) message=show ;;
+    --tray) message=ping ;;
+    *) message=toggle ;;
+  esac
+  if printf %s "$message" | nc -N -w 1 -U "$socket"; then exit 0; fi
+fi
+exec nix shell --impure --expr 'with (builtins.getFlake "nixpkgs").legacyPackages.${builtins.currentSystem}; [ (python3.withPackages (p: [p.pyqt6])) whisper-cpp wl-clipboard ]' --command python3 -B "$root/mic.py" "$@"

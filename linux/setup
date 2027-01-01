@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+cache="${XDG_CACHE_HOME:-$HOME/.cache}/opensky"
+mkdir -p "$cache"
+cd "$cache"
+fetch() {
+  local name=$1 hash=$2 url=$3
+  if ! echo "$hash  $name" | sha256sum --status -c -; then
+    curl --retry 3 -fL "$url" -o "$name.download"
+    echo "$hash  $name.download" | sha256sum -c -
+    mv "$name.download" "$name"
+  fi
+}
+fetch ggml-base.en.bin a03779c86df3323075f5e796cb2ce5029f00ec8869eee3fdfb897afe36c6d002 https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.en.bin
+if [[ $(uname -m) == aarch64 ]]; then
+  pkg=cua-driver-rs-0.91.1-linux-arm64-binary.tar.gz
+  fetch "$pkg" 005b2f5f964bf91e50eb2dfe4c0f03f099cb0b629632f0d50fd9c605e17b9c74 "https://github.com/trycua/cua/releases/download/cua-driver-rs-v0.91.1/$pkg"
+  tar -xzf "$pkg" cua-driver
+fi
+if [[ ${1:-} == --qwen ]]; then
+  url=https://huggingface.co/Serveurperso/Qwen3-TTS-GGUF/resolve/main
+  model=qwen-talker-0.6b-customvoice-Q4_K_M.gguf
+  codec=qwen-tokenizer-12hz-Q8_0.gguf
+  fetch "$model" b3a7e6613d80f8a703c06267fc1e94d48ce91932ab82ab6e31c50f4ca4868e1e "$url/$model"
+  fetch "$codec" 1883beeed99348fc35e23dd225e9082f93f6f8c109330a33d935baa8acdbfd94 "$url/$codec"
+  rev=f7e9ad57e01b2fb6a3f55785d683e09a19cc0153
+  if [[ ! -d qwen-src ]]; then
+    git init -q qwen-src
+    git -C qwen-src fetch --depth=1 https://github.com/ServeurpersoCom/qwentts.cpp.git "$rev"
+    git -C qwen-src checkout -q --detach "$rev"
+  fi
+  cd qwen-src
+  [[ $(git rev-parse HEAD) == "$rev" ]] || exit 1
+  git submodule update --init --depth 1
+  nix shell nixpkgs#cmake nixpkgs#gcc nixpkgs#gnumake --command bash -ec '
+    cmake -S . -B build -DGGML_BLAS=OFF -DCMAKE_BUILD_TYPE=Release
+    cmake --build build -j 5 --target tts-server'
+fi

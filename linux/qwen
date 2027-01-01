@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+set -eu
+cd "${XDG_CACHE_HOME:-$HOME/.cache}/opensky"
+exec qwen-src/build/tts-server --device CPU --host 127.0.0.1 --port 18765 \
+  --model qwen-talker-0.6b-customvoice-Q4_K_M.gguf --codec qwen-tokenizer-12hz-Q8_0.gguf

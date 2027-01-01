@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -eu
+export CUA_DRIVER_TELEMETRY=0
+driver="${XDG_CACHE_HOME:-$HOME/.cache}/opensky/cua-driver"
+if [[ ! -x "$driver" ]]; then
+    exec cua-driver mcp --direct
+fi
+libs=$(nix eval --impure --raw --expr 'with (builtins.getFlake "nixpkgs").legacyPackages.aarch64-linux; lib.makeLibraryPath [ libxkbcommon libx11 libxi stdenv.cc.cc.lib wayland dbus at-spi2-core ]')
+exec "$(nix eval --raw nixpkgs#glibc.outPath)/lib/ld-linux-aarch64.so.1" --library-path "$libs" "$driver" mcp --direct

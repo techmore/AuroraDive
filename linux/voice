@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+set -eu
+exec nix shell nixpkgs#python3 nixpkgs#espeak-ng nixpkgs#tesseract nixpkgs#imagemagick nixpkgs#whisper-cpp --command python3 -B "$(dirname "$0")/voice.py" "$@"

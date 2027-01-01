@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# Synthetic speech only. No microphone, desktop or clipboard access.
+set -eu
+exec nix shell nixpkgs#espeak-ng nixpkgs#ffmpeg-headless nixpkgs#python3 nixpkgs#whisper-cpp --command python3 -B - <<'PY'
+import math
+import os
+from pathlib import Path
+import re
+import statistics
+import subprocess as sp
+import tempfile
+import time
+import wave
+
+model = Path(os.getenv("XDG_CACHE_HOME", Path.home() / ".cache")) / "opensky/ggml-base.en.bin"
+if not model.is_file():
+    raise SystemExit("Install ggml-base.en.bin with linux/setup first.")
+phrases = [
+    "What apps are open?",
+    "Circle the save button.",
+    "Please add a reminder to review the meeting notes tomorrow before lunch.",
+]
+def words(text):
+    return re.findall(r"[a-z0-9]+", text.lower())
+
+def errors(a, b):
+    costs = list(range(len(b) + 1))
+    for i, left in enumerate(a, 1):
+        row = [i]
+        for j, right in enumerate(b, 1):
+            row.append(min(costs[j]+1, row[-1]+1, costs[j-1]+(left != right)))
+        costs = row
+    return costs[-1]
+
+stats = {name: [] for name in ("default", "short-context", "partial")}
+with tempfile.TemporaryDirectory() as tmp:
+    wav = Path(tmp) / "sample.wav"
+    for i, phrase in enumerate(phrases):
+        speech = sp.check_output(["espeak-ng", "-v", "en-us", "-s", "150", "--stdout", phrase])
+        sp.run(["ffmpeg", "-v", "error", "-y", "-i", "pipe:0", "-ac", "1", "-ar", "16000",
+                "-c:a", "pcm_s16le", wav], input=speech, check=True)
+        with wave.open(str(wav)) as audio:
+            duration = audio.getnframes() / audio.getframerate()
+        ac = min(1500, max(300, math.ceil(duration*50)+100))
+        context = ["-ac", str(ac)]
+        options = [("default", []), ("short-context", context),
+                   ("partial", context + ["-bs", "1", "-bo", "1"])]
+        print(f"{duration:.2f}s ac={ac}  {phrase}", flush=True)
+        for name, flags in options[i:] + options[:i]:
+            start = time.perf_counter()
+            proc = sp.run(["whisper-cli", "-m", model, "-nt", "-np", "-l", "en", "-t", "4",
+                           *flags, "-f", wav], text=True, capture_output=True, timeout=45)
+            elapsed = (time.perf_counter() - start) * 1000
+            if proc.returncode:
+                raise SystemExit(proc.stderr)
+            result = " ".join(proc.stdout.split())
+            count = errors(words(phrase), words(result))
+            stats[name].append((elapsed, count))
+            print(f"  {name:14} {elapsed:6.0f} ms  word edits={count}  {result}", flush=True)
+print("Fresh CLI process per run, includes loading. Partial mode uses complete clips.")
+for name, rows in stats.items():
+    print(f"{name:14} median {statistics.median(t for t, _ in rows):.0f} ms, "
+          f"{sum(n for _, n in rows)} word edits / {sum(len(words(p)) for p in phrases)} words")
+PY

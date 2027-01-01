@@ -1,0 +1,105 @@
+#!/usr/bin/env bash
+set -euo pipefail
+root=$(cd "$(dirname "$0")" && pwd)
+base="${XDG_DATA_HOME:-$HOME/.local/share}"
+mkdir -p "$base/applications" "$base/kglobalaccel"
+cat >"$base/applications/org.auroradive.Mic.desktop" <<APP
+[Desktop Entry]
+Type=Application
+Name=AuroraDive Dictation
+Comment=Dictate locally with Whisper and paste with Ctrl+V
+Exec="$root/mic" --show
+Icon=audio-input-microphone
+Categories=Utility;Accessibility;
+Terminal=false
+APP
+cat >"$base/kglobalaccel/org.auroradive.Toggle.desktop" <<APP
+[Desktop Entry]
+Type=Application
+Name=AuroraDive Dictation
+Exec="$root/mic"
+Icon=audio-input-microphone
+X-KDE-Shortcuts=Shift+Microphone Mute,Meta+Shift+D
+StartupNotify=false
+Terminal=false
+APP
+chmod +x "$base/kglobalaccel/org.auroradive.Toggle.desktop"
+kbuildsycoca6
+service=org.kde.kglobalaccel
+component=org.auroradive.Toggle.desktop
+toggle="array:string:$component,_launch,AuroraDive Dictation,Toggle dictation"
+mute='array:string:kmix,mic_mute,Audio Volume,Mute Microphone'
+accel() {
+  dbus-send --session --print-reply --dest="$service" /kglobalaccel \
+    "org.kde.KGlobalAccel.$1" "${@:2}"
+}
+bindings() {
+  accel shortcut "$1" | awk '$1 == "int32" && $2 != 0 {print $2}'
+}
+owner() {
+  qdbus "$service" /kglobalaccel org.kde.KGlobalAccel.action "$1" |
+    awk 'NR==1 {component=$0} NR==2 {print component "/" $0}'
+}
+accel doRegister "$toggle" >/dev/null
+saved=$(bindings "$toggle")
+keys=()
+# Preserve custom keys and the plain mic assignment on subsequent installs.
+if [[ -n $saved ]]; then
+  mapfile -t keys <<<"$saved"
+else
+  for code in 50331923 301989956; do
+    current=$(owner "$code")
+    if [[ -z $current || $current == "$component/_launch" ]]; then
+      keys+=("$code")
+    fi
+  done
+fi
+
+# Only move the standard mic key when Plasma's alternate mute key is intact.
+restore_mute=false
+original_keys=("${keys[@]}")
+rollback() {
+  if [[ $restore_mute == true ]]; then
+    if [[ $(owner 16777491) == "$component/_launch" ]]; then
+      accel setShortcut "$toggle" "array:int32:$(IFS=,; echo "${original_keys[*]:-0}")" uint32:6 >/dev/null
+    fi
+    accel setShortcut "$mute" array:int32:16777491,285212785 uint32:6 >/dev/null
+  fi
+}
+trap rollback EXIT
+if [[ ${1:-} == --mic-key && " ${keys[*]} " != *" 16777491 "* ]]; then
+  current=$(bindings "$mute" | sort -n | xargs)
+  if [[ $(owner 285212785) == kmix/mic_mute ]]; then
+    if [[ $current == "16777491 285212785" && $(owner 16777491) == kmix/mic_mute ]]; then
+      restore_mute=true
+      accel setShortcut "$mute" array:int32:285212785 uint32:6 >/dev/null
+    fi
+    mic_owner=$(owner 16777491)
+    if [[ $restore_mute == true && -n $mic_owner ]]; then
+      echo "KDE could not release the mic key." >&2
+      exit 1
+    fi
+    if [[ -z $mic_owner && $(owner 285212785) == kmix/mic_mute ]]; then
+      keys+=(16777491)
+    fi
+  fi
+fi
+if (( ! ${#keys[@]} )); then
+  echo "No free dictation shortcut. Check KDE Settings → Shortcuts." >&2
+  exit 1
+fi
+# Flag 4 persists the binding. Include 2 to activate it in this session.
+accel setShortcut "$toggle" "array:int32:$(IFS=,; echo "${keys[*]}")" uint32:6 >/dev/null
+active=$(qdbus "$service" /component/org_auroradive_Toggle_desktop org.kde.kglobalaccel.Component.isActive)
+if [[ $active != true ]]; then
+  echo "KDE saved the dictation shortcuts but did not activate them." >&2
+  exit 1
+fi
+for code in "${keys[@]}"; do
+  if [[ $(owner "$code") != "$component/_launch" ]]; then
+    echo "KDE did not activate shortcut $code for AuroraDive." >&2
+    exit 1
+  fi
+done
+restore_mute=false
+echo "AuroraDive dictation shortcuts are active."

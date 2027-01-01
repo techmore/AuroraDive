@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+exec nix shell --impure --expr 'with (builtins.getFlake "nixpkgs").legacyPackages.aarch64-linux; [ (python3.withPackages (p: [p.pyqt6])) whisper-cpp espeak-ng ]' --command bash -eu -c '
+tmp=$(mktemp -d)
+pw-loopback -c 1 -m MONO -i "media.class=Audio/Sink node.name=ad-test-in-$$ priority.session=1" -o "media.class=Audio/Source node.name=ad-test-out-$$ priority.session=1" &
+loop=$!
+trap "kill $loop; rm -rf $tmp" EXIT
+export AD_TEST=$tmp AD_PID=$$
+espeak-ng -v en-us -s 150 -w "$tmp/test.wav" "What apps are open?"
+printf "%s\n" "#!/usr/bin/env bash" "exec $(command -v pw-record) --target=ad-test-out-$$ \"\$@\"" >"$tmp/pw-record"
+printf "%s\n" "#!/usr/bin/env bash" "cat > $tmp/copied" >"$tmp/wl-copy"
+chmod +x "$tmp"/{pw-record,wl-copy}
+export PATH="$tmp:$PATH" QT_QPA_PLATFORM=offscreen
+sleep 0.5
+kill -0 "$loop"
+ulimit -c 0; QT_FORCE_STDERR_LOGGING=1 timeout 15 python3 -u -X faulthandler -B test_mic.py
+'
