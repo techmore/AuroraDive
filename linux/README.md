@@ -24,7 +24,14 @@ A rising tone signals recording, a falling tone signals stop, and a short high t
 2. Whisper transcribes in English and replaces your clipboard with the transcript. Edit the text and select **Copy edited text** if needed. Clipboard managers may retain it.
 3. Focus the destination and press **Ctrl + V** or **Ctrl + Shift + V** in Konsole. Manual paste is the default.
 
-**Optional auto-paste.** Select **Enable auto-paste** in the window and approve the KDE portal prompt for this session. The portal grants keyboard access. Close the dictation window before using the shortcut so focus stays on the destination. AuroraDive sends Ctrl + V without Enter. Keep the intended field focused until paste completes. If you decline, the app ignores Ctrl + V, or you use Konsole, paste manually.
+**Optional live dictation.** Select **Enable live dictation** in the window and approve the KDE portal prompt for this session. The portal grants keyboard access. Close the dictation window, focus a text field and press the shortcut. Words appear there as you speak, and the rest follows when you stop.
+
+- Text goes only to the window that was focused when recording started. AuroraDive asks KWin before each insertion. If you switch windows or lock the screen, insertion ends for that recording.
+- The guard identifies windows, not fields. Keep the cursor in place and avoid typing until dictation finishes. Selected text is replaced, as with any paste.
+- AuroraDive never presses Enter, deletes or corrects inserted text. Early words keep their draft spelling and capitalization. If the final pass disagrees with them, the ending is not inserted.
+- Each insertion borrows the clipboard. Afterwards your text, file list or PNG image returns in one format. Rich formatting is lost. Copied passwords are never read or restored.
+- If insertion stops early, the full transcript replaces the clipboard so you can finish by hand. It is also under **Show transcript**.
+- Known terminals, including Konsole, receive Ctrl + Shift + V with line breaks flattened. Apps that ignore the paste shortcut receive nothing, and AuroraDive cannot detect that.
 
 **Shift + mic** and **Meta + Shift + D** are alternate toggles. **Meta + Volume Mute** still toggles microphone mute. Check KDE System Settings → Keyboard → Shortcuts for conflicts. Closing the window during capture cancels dictation. Choose **Quit AuroraDive** from the tray menu to exit.
 
@@ -62,11 +69,13 @@ While the server listens on `127.0.0.1:18765`, run `./linux/voice --tts qwen` in
 
 ```sh
 ./linux/test-mic
+./linux/test-focus
+nix shell --impure --expr 'with (builtins.getFlake "nixpkgs").legacyPackages.${builtins.currentSystem}; python3.withPackages (p: [p.pyqt6])' --command sh -c 'cd linux && python3 -B -m unittest test_live test_inline test_paste'
 nix shell nixpkgs#python3 nixpkgs#tesseract nixpkgs#imagemagick --command bash linux/test.sh
 (cd linux && nix shell nixpkgs#python3 nixpkgs#tesseract nixpkgs#imagemagick --command python3 -B -m unittest point_test test_voice)
 ```
 
-The mic test routes synthesized speech through a PipeWire loopback and uses a test clipboard. The coordinate tests use generated images. To measure streamed audio arrival with Qwen running, use `nix shell nixpkgs#python3 --command python3 linux/bench-tts.py`. Two M1 Pro runs delivered the first 4,096 bytes in **328 ms and 330 ms**. Audible speaker latency remains unmeasured.
+The mic test routes synthesized speech through a PipeWire loopback and uses a test clipboard. The focus test runs the window guard and clipboard handling in a private virtual KWin. The live insertion tests simulate the portal and send no keys. The coordinate tests use generated images. To measure streamed audio arrival with Qwen running, use `nix shell nixpkgs#python3 --command python3 linux/bench-tts.py`. Two M1 Pro runs delivered the first 4,096 bytes in **328 ms and 330 ms**. Audible speaker latency remains unmeasured.
 
 See the [feature checklist](PARITY.md) and [speech research](RESEARCH.md) for test limits and next steps.
 
@@ -78,6 +87,6 @@ Run `./linux/ane-status` for a read-only hardware inventory. Whisper is the defa
 
 ## Live transcription
 
-The mic indicator previews the most recent eight seconds of speech. Drafts begin after about 0.8 seconds of audio and refresh roughly every 0.6 seconds when the recognizer is available. Only the final pass over the whole recording can update the clipboard or trigger paste. It adjusts sentence case, punctuation spacing and clearly separated spoken line breaks. It does not rewrite grammar.
+The mic indicator previews the most recent eight seconds of speech. With live dictation enabled, it shows no transcript and the words go to the focused window instead. Drafts begin after about 0.8 seconds of audio and refresh roughly every 0.6 seconds when the recognizer is available. Live dictation inserts words once two consecutive drafts agree, holding back the last one. Otherwise only the final pass over the whole recording updates the clipboard. That pass adjusts sentence case, punctuation spacing and clearly separated spoken line breaks. It does not rewrite grammar.
 
 The local interface in `speech.py` separates the Qt UI from recognition. `Recognizer.prepare(path, pcm, final=...)` accepts mono signed 16-bit PCM at 16 kHz and returns an executable and arguments. `result(raw, final=...)` returns a replaceable draft or a formatted final transcript. Use `./linux/bench-dictation` for a synthetic timing check without accessing the microphone.

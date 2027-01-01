@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Runs a virtual KWin with its own D-Bus, home and runtime folder. The desktop is untouched.
+set -euo pipefail
+cd "$(dirname "$0")"
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+mkdir -m 700 "$tmp/run" "$tmp/home"
+export AD_TMP=$tmp
+exec_nested='
+env -i PATH="$PATH" HOME="$AD_TMP/home" XDG_RUNTIME_DIR="$AD_TMP/run" LANG=C.UTF-8 \
+  XDG_DATA_DIRS="${XDG_DATA_DIRS:-}" AD_NESTED=1 PYTHONDONTWRITEBYTECODE=1 \
+  timeout 60 dbus-run-session -- bash --noprofile --norc -c "
+    kwin_wayland --virtual --no-global-shortcuts --socket ad-nested >$AD_TMP/home/kwin.log 2>&1 &
+    kwin=\$!
+    for _ in {1..100}; do [[ -S \$XDG_RUNTIME_DIR/ad-nested ]] && break; sleep .1; done
+    sleep 1
+    status=0
+    WAYLAND_DISPLAY=ad-nested QT_QPA_PLATFORM=wayland python3 test_kwin.py 2>&1 || status=\$?
+    [[ \$status == 0 ]] || tail -n 20 $AD_TMP/home/kwin.log
+    kill \$kwin; wait \$kwin || true
+    exit \$status" 2>"$AD_TMP/home/bus.log"'
+nix shell --impure --expr 'with (builtins.getFlake "nixpkgs").legacyPackages.${builtins.currentSystem}; [ (python3.withPackages (p: [p.pyqt6])) wl-clipboard ]' \
+  --command bash -eu -c "$exec_nested"

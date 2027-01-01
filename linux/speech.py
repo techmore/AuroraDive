@@ -1,4 +1,4 @@
-"""Local speech API. Drafts are replaceable and only final results may be pasted."""
+"""Local speech API. Drafts are replaceable. Live dictation pastes only words that StableWords confirms."""
 from dataclasses import dataclass
 from pathlib import Path
 import os

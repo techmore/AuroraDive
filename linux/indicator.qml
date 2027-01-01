@@ -73,7 +73,7 @@ Window {
                     c.lineCap = "round"
                     c.lineJoin = "round"
                     c.beginPath()
-                    if (phase === "copied") {
+                    if (phase === "copied" || phase === "pasted") {
                         c.moveTo(3, 11); c.lineTo(9, 17); c.lineTo(19, 5)
                     } else if (phase === "error") {
                         c.arc(11, 11, 9, 0, 2 * Math.PI)
@@ -94,7 +94,7 @@ Window {
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: ({listening: "Listening", working: "Transcribing…",
-                        copied: "Copied", error: "Check dictation"})[root.phase] || ""
+                        copied: "Copied", pasted: "Paste sent", error: "Check dictation"})[root.phase] || ""
                 font.pixelSize: 15
                 font.weight: Font.DemiBold
                 color: "#f1faff"

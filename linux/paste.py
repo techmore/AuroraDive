@@ -2,8 +2,8 @@
 
 Construct PortalPaste after QApplication, then enable(callback) from an
 explicit user action. Requires dbus-python and dbus.mainloop.glib. Call
-paste() only after a successful clipboard write and with the intended field
-still focused. It never reads the clipboard, focuses an app or presses Enter.
+paste() only after a successful clipboard write and a focus check (see live.py).
+It never reads the clipboard, focuses an app or presses Enter.
 The portal grants keyboard access, not a paste-only permission. No restore
 token is requested. Call close() on opt-out and before QApplication exits.
 """
@@ -34,7 +34,7 @@ class PortalPaste:
 
     def enable(self, callback):
         if self.ready:
-            callback(True, "Paste enabled.")
+            callback(True, "Live dictation enabled.")
             return
         if self._callback:
             callback(False, "Keyboard permission is already pending.")
@@ -79,7 +79,7 @@ class PortalPaste:
                     self._timer.stop()
                     self._approved = True
                     callback, self._callback = self._callback, None
-                    callback(True, "Paste enabled.")
+                    callback(True, "Live dictation enabled.")
                 else:
                     self._end("Keyboard access was not granted.")
             except (dbus.DBusException, RuntimeError, ValueError, KeyError, TypeError):
@@ -92,8 +92,11 @@ class PortalPaste:
         if handle != path:
             self._end("Unexpected portal request handle.")
 
-    def paste(self):
-        """Return whether Ctrl+V was dispatched. The app may ignore the shortcut."""
+    def paste(self, *, shift=False):
+        """Return whether Ctrl+V was dispatched. The app may ignore the shortcut.
+
+        Terminals need shift=True for Ctrl+Shift+V.
+        """
         if not self.ready:
             return False
 
@@ -104,9 +107,15 @@ class PortalPaste:
             try:
                 key(29, 1)  # Linux KEY_LEFTCTRL
                 try:
-                    key(47, 1)  # Linux KEY_V
+                    if shift:
+                        key(42, 1)  # Linux KEY_LEFTSHIFT
+                    try:
+                        key(47, 1)  # Linux KEY_V
+                    finally:
+                        key(47, 0)
                 finally:
-                    key(47, 0)
+                    if shift:
+                        key(42, 0)
             finally:
                 key(29, 0)
         except (dbus.DBusException, RuntimeError):
@@ -127,4 +136,4 @@ class PortalPaste:
             callback(False, message)
 
     def close(self):
-        self._end("Paste disabled.")
+        self._end("Live dictation disabled.")

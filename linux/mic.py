@@ -13,6 +13,9 @@ from PyQt6.QtWidgets import (QApplication, QDialog, QLabel, QPushButton,
                              QPlainTextEdit, QVBoxLayout, QSystemTrayIcon, QMenu)
 from speech import CACHE, Recognizer
 from paste import PortalPaste
+from focus import FocusGuard
+from inline import StableWords
+from live import LiveInsert
 from feedback import cue
 
 
@@ -24,13 +27,15 @@ class Mic(QDialog):
         self.setWindowIcon(QIcon.fromTheme("audio-input-microphone"))
         self.state = "idle"
         self.portal = PortalPaste()
+        self.guard = FocusGuard()
+        self.live = LiveInsert(self.portal, self.guard)
+        self.words = None  # Set while this recording inserts into the focused window.
         self.background = False
-        self.paste_on_stop = False
         self.indicator = QProcess(self)
         self.temp = None
         self.timer = QTimer(self)
         self.timer.setSingleShot(True)
-        self.timer.timeout.connect(self.timeout)
+        self.timer.timeout.connect(self.stop)
         self.rec = QProcess(self)
         self.engine = Recognizer()
         self.pcm = bytearray()
@@ -63,12 +68,12 @@ class Mic(QDialog):
         self.copy = QPushButton("Copy edited text")
         self.copy.clicked.connect(self.copy_text)
         layout.addWidget(self.copy)
-        self.paste_button = QPushButton("Enable auto-paste")
+        self.paste_button = QPushButton("Enable live dictation")
         self.paste_button.clicked.connect(self.toggle_paste)
         layout.addWidget(self.paste_button)
         hint = QLabel("Optional keyboard permission for this session. Close this window, "
-                      "focus a text field, then use the dictation shortcut twice. "
-                      "Keep that field focused until Ctrl + V is sent.")
+                      "focus a text field, then use the dictation shortcut to start and stop. "
+                      "Words appear as you speak. Switching windows stops insertion.")
         hint.setWordWrap(True)
         layout.addWidget(hint)
         self.assist = QPushButton("Run text as a spoken command")
@@ -90,7 +95,7 @@ class Mic(QDialog):
     def toggle_paste(self):
         if self.portal.ready:
             self.portal.close()
-            self.paste_status(False, "Auto-paste disabled.")
+            self.paste_status(False, "Live dictation disabled.")
         else:
             self.paste_button.setEnabled(False)
             self.status.setText("Waiting for keyboard permission…")
@@ -99,7 +104,7 @@ class Mic(QDialog):
     def paste_status(self, approved, message):
         print("Keyboard portal:", message, flush=True)
         self.paste_button.setEnabled(True)
-        self.paste_button.setText("Disable auto-paste" if approved else "Enable auto-paste")
+        self.paste_button.setText("Disable live dictation" if approved else "Enable live dictation")
         self.status.setText(message)
 
     def feedback(self, message):
@@ -110,6 +115,8 @@ class Mic(QDialog):
                 self.indicate("listening")
             elif message.startswith("Copied"):
                 self.indicate("copied")
+            elif message.startswith("Paste sent"):
+                self.indicate("pasted")
             elif message == "Ready for dictation":
                 self.indicate("idle")
             else:
@@ -148,17 +155,16 @@ class Mic(QDialog):
         draft = self.engine.result(raw, final=False).text
         if not draft:
             return
-        if self.background:
+        if self.words:
+            # The words go to the focused field, so keep them off the indicator.
+            self.live.append(self.words.update(draft))
+        elif self.background:
             self.indicator.write(b"partial " + draft.encode()[-400:] + b"\n")
         else:
             self.text.setPlainText(draft)
 
     def hotkey(self):
         self.toggle(background=True)
-
-    def timeout(self):
-        self.paste_on_stop = False
-        self.stop()
 
     def command(self):
         text = self.text.toPlainText().strip()
@@ -180,11 +186,9 @@ class Mic(QDialog):
 
     def toggle(self, *, background=False):
         if self.state == "recording":
-            self.paste_on_stop = self.paste_on_stop and background
             self.stop()
         elif self.state == "idle":
             self.background = background and not self.isVisible()
-            self.paste_on_stop = self.background and self.portal.ready
             if not background:
                 self.show()
             if not (CACHE / "ggml-base.en.bin").is_file():
@@ -196,6 +200,9 @@ class Mic(QDialog):
             self.next_preview = 25600
             self.state = "recording"
             self.text.clear()
+            if self.background and self.portal.ready:
+                self.words = StableWords()
+                self.live.start()
             self.feedback("Listening · press again to stop · 60 seconds max")
             self.button.setText("Stop and transcribe")
             self.tray.setIcon(QIcon.fromTheme("media-record"))
@@ -250,20 +257,36 @@ class Mic(QDialog):
             self.finish("No speech recognized. Try again.")
             return
         self.text.setPlainText(text)
-        self.copy_text(auto=self.paste_on_stop and not self.isVisible())
+        if self.words:
+            tail = self.words.update(text, final=True)
+            if self.words.drifted:
+                self.live.cancel()
+                self.copy_text()
+                self.finish("Copied · the final wording changed, so the ending was not inserted")
+                return
+            self.state = "pasting"
+            self.live.finish(tail, self.inserted)
+            return
+        self.copy_text()
         self.finish(self.status.text())
 
-    def copy_text(self, *, auto=False):
+    def inserted(self, error, intact):
+        if self.state != "pasting":
+            return
+        if error:
+            # Insertion is incomplete. Leave the whole transcript ready to paste.
+            self.copy_text()
+            message = self.status.text()
+            self.finish(f"Copied · {error}" if message.startswith("Copied") else message)
+        else:
+            self.finish("Paste sent" if intact else "Paste sent · earlier clipboard not restored")
+
+    def copy_text(self):
         text = self.text.toPlainText().strip()
         if text:
             try:
                 subprocess.run(["wl-copy"], input=text, text=True, check=True, timeout=3)
-                if auto and self.portal.paste():
-                    self.status.setText("Copied · sent Ctrl + V")
-                else:
-                    self.status.setText("Copied · paste with Ctrl + V")
-                    if auto:
-                        self.paste_button.setText("Enable auto-paste")
+                self.status.setText("Copied · paste with Ctrl + V")
             except (OSError, subprocess.SubprocessError):
                 self.status.setText("Open Show transcript from the tray and copy the text.")
 
@@ -272,16 +295,20 @@ class Mic(QDialog):
             self.finish("Could not launch PipeWire or Whisper.")
 
     def finish(self, message):
-        if self.state in {"recording", "stopping", "transcribing"}:
-            cue("copied" if message.startswith("Copied") else "error")
+        if self.state in {"recording", "stopping", "transcribing", "pasting"}:
+            cue("copied" if message.startswith(("Copied", "Paste sent")) else "error")
         self.timer.stop()
+        self.live.cancel()
+        self.words = None
         self.pcm.clear()
         if self.temp:
             self.temp.cleanup()
             self.temp = None
         self.state = "idle"
         self.feedback(message)
-        self.background = self.paste_on_stop = False
+        self.background = False
+        if not self.portal.ready and self.paste_button.isEnabled():
+            self.paste_button.setText("Enable live dictation")
         self.button.setText("Start dictation")
         self.assist.setEnabled(True)
         self.button.setEnabled(True)
@@ -344,6 +371,7 @@ def main():
     QTimer.singleShot(100, lambda: mic.indicate("idle"))
     app.aboutToQuit.connect(mic.cancel)
     app.aboutToQuit.connect(mic.indicator.closeWriteChannel)
+    app.aboutToQuit.connect(mic.guard.close)
     app.aboutToQuit.connect(mic.portal.close)
     if "--show" in sys.argv:
         mic.show()

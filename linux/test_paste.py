@@ -55,6 +55,11 @@ class TestPaste(unittest.TestCase):
         self.assertFalse(self.portal.paste())
         self.bus.close.assert_called_once()
 
+    def test_terminal_shortcut(self):
+        self.approve()
+        self.assertTrue(self.portal.paste(shift=True))
+        self.assertEqual(self.keys, [(29, 1), (42, 1), (47, 1), (47, 0), (42, 0), (29, 0)])
+
     def test_denied(self):
         self.events[self.path](1, {})
         self.callback.assert_called_once()

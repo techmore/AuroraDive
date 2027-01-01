@@ -32,7 +32,7 @@ The configured Mac uses `./linux/install-mic --mic-key` to assign the plain mic 
 ### 1. Finish native dictation
 
 - [ ] Verify **mic**, **Shift + mic** and **Meta + Shift + D** with the physical keyboard and built-in microphone. Confirm **Meta + Volume Mute** still toggles mute and cancellation leaves the clipboard alone.
-- [ ] Keep clipboard copy as the default. Verify **Enable auto-paste** through the [RemoteDesktop portal][remote]. Test permission denial, changed focus and cancellation in Kate, Firefox and Konsole. Never press Enter.
+- [ ] Keep clipboard copy as the default. Verify **Enable live dictation** through the [RemoteDesktop portal][remote]. Simulated tests and a virtual KWin focus check pass, but no keys have been sent to a real app. Test permission denial, changed focus and cancellation in Kate, Firefox and Konsole. Never press Enter.
 - [ ] Live Whisper drafts are implemented. Compare them with a warm Whisper process and streaming Zipformer. Test hold-to-talk with [portal shortcut events][shortcuts].
 
 ### 2. Make guidance dependable

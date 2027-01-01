@@ -38,12 +38,12 @@ def main():
                     window.setProperty("caption", " ".join(tail.split()))
                 continue
             state = line.strip()
-            if state not in (b"listening", b"working", b"copied", b"error", b"idle"):
+            if state not in (b"listening", b"working", b"copied", b"pasted", b"error", b"idle"):
                 continue
             dismiss.stop()
             window.setProperty("caption", "")
             window.setProperty("phase", state.decode("ascii"))
-            if state in (b"copied", b"error"):
+            if state in (b"copied", b"pasted", b"error"):
                 dismiss.start(1800)
 
     reader = QSocketNotifier(0, QSocketNotifier.Type.Read)
