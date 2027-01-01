@@ -52,3 +52,9 @@ The report lists libraries linked by the main executable. It does not examine in
 ```
 
 The tests build small Mach-O, ELF and bundle fixtures in a temporary folder. Separately, headers of real arm64 apps and a Nix-packaged Scion 0.6.3 were inspected on an ARM64 NixOS host with 16 KB pages. No verdict has been confirmed by running an app. Darling detection has only been tested with fixtures.
+
+## Local results on an M1 Pro with 16 KB Linux pages
+
+Scion 0.6.3 opened the [ARM64 AppKit test bundle](mac-apps/README.md) on an isolated X display. A click on its button reached the Objective-C handler and changed the window title.
+
+The [T3 Code 0.1.18 Mac ARM64 release](https://github.com/pingdotgg/t3code/releases/tag/v0.1.18) exited with signal 11 before a window appeared in the isolated Scion test. Its main executable targets macOS 13 and has aligned segments. The inspector reports uncertainty because it loads Electron. The cause of the crash is undetermined. This result applies only to that Scion environment. It does not cover native Linux T3 Code or a SiliconForest guest.
