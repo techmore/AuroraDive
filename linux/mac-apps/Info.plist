@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+<key>CFBundleExecutable</key><string>AuroraTest</string>
+<key>CFBundleIdentifier</key><string>org.auroradive.AuroraTest</string>
+<key>CFBundleName</key><string>AuroraTest</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>LSMinimumSystemVersion</key><string>13.0</string>
+</dict></plist>

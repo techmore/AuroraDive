@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Build only our test program and exercise it in a private display and network namespace.
+set -euo pipefail
+cd "$(dirname "$0")"
+if [[ ${1:-} != --inside ]]; then
+  exec nix shell nixpkgs#llvmPackages.clang-unwrapped nixpkgs#lld nixpkgs#bubblewrap nixpkgs#xorg-server nixpkgs#xwininfo nixpkgs#xdotool nixpkgs#coreutils nixpkgs#bash --command bash "$PWD/test-appkit" --inside
+fi
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+nix build --impure -f default.nix -o "$tmp/scion-pkg"
+lib="$tmp/scion-pkg/libexec/scion/lib"
+mkdir -p "$tmp/AuroraTest.app/Contents/MacOS"
+cp Info.plist "$tmp/AuroraTest.app/Contents/"
+clang -target arm64-apple-macos13 -c window.m -o "$tmp/window.o"
+ld64.lld -arch arm64 -platform_version macos 13.0 13.0 -o "$tmp/AuroraTest.app/Contents/MacOS/AuroraTest" "$tmp/window.o" "$lib"/{libSystem.B,libobjc.A,Foundation,AppKit}.dylib
+ulimit -c 0
+timeout 25 bwrap --unshare-all --die-with-parent --clearenv --setenv HOME /tmp \
+  --setenv PATH "$PATH" --setenv LANG C.UTF-8 --setenv FONTCONFIG_FILE "$(readlink -f /etc/fonts/fonts.conf)" --ro-bind /nix/store /nix/store \
+  --ro-bind "$(command -v bash)" /bin/sh --ro-bind "$tmp" /app --proc /proc --dev /dev --tmpfs /tmp --chdir /app \
+  "$(command -v bash)" -eu -c '
+    export DISPLAY=:87 SDL_VIDEODRIVER=x11
+    mkdir -m 1777 /tmp/.X11-unix
+    Xvfb :87 -screen 0 1024x768x24 -nolisten tcp -ac &
+    for i in {1..50}; do [[ -S /tmp/.X11-unix/X87 ]] && break; sleep .1; done
+    ./scion-pkg/bin/scion /app/AuroraTest.app &
+    id=$(xdotool search --sync --onlyvisible --limit 1 --name "^Aurora AppKit test$")
+    xdotool mousemove --window "$id" 240 110 click 1
+    xdotool search --sync --onlyvisible --limit 1 --name "^AppKit click received$" getwindowname
+  '
