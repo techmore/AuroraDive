@@ -83,6 +83,8 @@ See the [feature checklist](PARITY.md) and [speech research](RESEARCH.md) for te
 
 The mic key toggles a small click-through indicator. The audio cues follow the current output, except on this Mac when HDMI is selected and the built-in speaker route is available. In that case only cues use the MacBook speakers. Set `AURORADIVE_CUE_TARGET` to a PipeWire node name to override the route.
 
+For optional faster CPU dictation, see the [Parakeet setup](parakeet/README.md). It keeps the model loaded between recordings and falls back to Whisper on a client error.
+
 Run `./linux/ane-status` for a read-only hardware inventory. Whisper is the default. The experimental `AURORADIVE_STT=ane` worker needs a separately provisioned Parakeet runtime. Read [the ANE verification plan](ANE.md) before enabling it. M1 Pro inference has not been verified.
 
 ## Live transcription

@@ -11,7 +11,7 @@ from PyQt6.QtGui import QIcon
 from PyQt6.QtNetwork import QLocalServer, QLocalSocket
 from PyQt6.QtWidgets import (QApplication, QDialog, QLabel, QPushButton,
                              QPlainTextEdit, QVBoxLayout, QSystemTrayIcon, QMenu)
-from speech import CACHE, Recognizer
+from speech import CACHE, PARAKEET, Recognizer
 from paste import PortalPaste
 from focus import FocusGuard
 from inline import StableWords
@@ -38,6 +38,7 @@ class Mic(QDialog):
         self.timer.timeout.connect(self.stop)
         self.rec = QProcess(self)
         self.engine = Recognizer()
+        self.warm = QProcess(self)
         self.pcm = bytearray()
         self.preview = QProcess(self)
         self.preview.finished.connect(self.preview_ready)
@@ -191,7 +192,10 @@ class Mic(QDialog):
             self.background = background and not self.isVisible()
             if not background:
                 self.show()
-            if not (CACHE / "ggml-base.en.bin").is_file():
+            if self.engine.parakeet:
+                if self.warm.state() == QProcess.ProcessState.NotRunning:
+                    self.warm.start(str(PARAKEET), ["--warm"])
+            elif not (CACHE / "ggml-base.en.bin").is_file():
                 self.feedback("Run linux/setup to install Whisper.")
                 return
             self.temp = tempfile.TemporaryDirectory(dir=os.environ.get("XDG_RUNTIME_DIR"))

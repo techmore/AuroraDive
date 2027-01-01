@@ -46,6 +46,16 @@ class SpeechTests(unittest.TestCase):
                 self.assertEqual(wav.getparams()[:4], (1, 2, 16000, 16000))
                 self.assertEqual(wav.readframes(16000), pcm)
 
+    def test_parakeet_uses_same_model_for_drafts_and_final(self):
+        os.environ["AURORADIVE_STT"] = "parakeet"
+        for final in (False, True):
+            command, args = self.engine.prepare(self.path, bytes(320), final=final)
+            self.assertEqual(command, "bash")
+            self.assertTrue(args[3].endswith("/parakeet/transcribe"))
+            self.assertEqual(args[4], str(self.path))
+            self.assertIn("whisper-cli", args[1])
+            self.assertEqual("-nf" in args, not final)
+
     def test_only_final_uses_requested_ane_adapter(self):
         os.environ["AURORADIVE_STT"] = "ane"
         self.assertEqual(self.engine.prepare(self.path, bytes(320), final=False)[0],

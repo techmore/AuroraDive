@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Build the pinned runtime and install the verified model. Safe to run again.
+# Usage: setup [--archive MODEL.tar.bz2]
+set -euo pipefail
+umask 077
+name=sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8
+hash=45894326b0394a80b928be7f80dad937e94275acd0ebbd8de356c95f4d539f9d
+url=https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/$name.tar.bz2
+archive=
+if [[ ${1:-} == --archive && $# == 2 ]]; then
+  archive=$(realpath -- "$2")
+elif (($#)); then
+  echo "usage: $0 [--archive MODEL.tar.bz2]" >&2
+  exit 2
+fi
+root=$(cd "$(dirname "$0")" && pwd)
+base="${XDG_DATA_HOME:-$HOME/.local/share}/auroradive/parakeet"
+nix=(nix --extra-experimental-features 'nix-command flakes')
+mkdir -p "$base"
+
+# The link is a garbage collection root, so the runtime survives nix store gc.
+if [[ -x $base/runtime/bin/parakeet-transcribe ]]; then
+  "$base/runtime/bin/parakeet-transcribe" --stop || true
+fi
+"${nix[@]}" build --impure -f "$root/default.nix" --out-link "$base/runtime"
+
+if [[ $(cat "$base/model/.sha256" 2>/dev/null) != "$hash" ]]; then
+  if [[ -z $archive ]]; then
+    archive=$base/$name.tar.bz2
+    if ! echo "$hash  $archive" | sha256sum --status -c - 2>/dev/null; then
+      curl --retry 3 -fL "$url" -o "$archive.download"
+      mv "$archive.download" "$archive"
+    fi
+  fi
+  echo "$hash  $archive" | sha256sum -c -
+  staging=$(mktemp -d "$base/staging.XXXXXX")
+  trap 'rm -rf -- "${staging:?}"' EXIT
+  "${nix[@]}" shell --impure -f "$root/default.nix" tools --command \
+    tar -C "$staging" -I lbzip2 --no-same-owner -xf "$archive"
+  echo "$hash" >"$staging/$name/.sha256"
+  rm -rf -- "${base:?}/model"
+  mv "$staging/$name" "$base/model"
+  rm -f -- "${base:?}/${name:?}.tar.bz2"
+fi
+echo "Installed. Try: $root/transcribe FILE.wav"

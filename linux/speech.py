@@ -34,11 +34,22 @@ class Transcript:
     final: bool
 
 
+PARAKEET = Path(__file__).with_name("parakeet") / "transcribe"
+
+
 class Recognizer:
     """Prepare a local process for signed 16-bit mono PCM at 16 kHz."""
 
+    @property
+    def parakeet(self):
+        return os.getenv("AURORADIVE_STT") == "parakeet"
+
     def prepare(self, path, pcm, *, final):
         save_audio(path, pcm)
+        if self.parakeet:
+            return "bash", ["-c", 'if "$1" "$2"; then exit 0; fi; shift 2; exec whisper-cli "$@"',
+                            "parakeet-or-whisper", str(PARAKEET), str(path),
+                            *whisper_args(path, len(pcm), draft=not final)]
         if final and os.getenv("AURORADIVE_STT") == "ane":
             return sys.executable, ["-B", str(Path(__file__).with_name("recognize.py")), str(path)]
         return "whisper-cli", whisper_args(path, len(pcm), draft=not final)
