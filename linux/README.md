@@ -54,6 +54,10 @@ To run a command, type or dictate it, review the text, then select **Run text as
 
 Use a unique English label on one line. Missing, uncertain or duplicate matches produce no mark. If two monitors match the capture dimensions, use the region guide. For an existing PNG, run `./linux/guide "Circle Save As" --image input.png --output marked.png`. Temporary captures are removed after use. Desktop apps can retain history.
 
+## Check a Mac app
+
+`./linux/mac-inspect "/path/to/Some App.app"` reads a macOS app or Mach-O file without running it. It reports architectures, minimum macOS, linked frameworks and whether Scion or Darling might run it on this host. See [Mac app checks](MAC-APPS.md).
+
 ## Optional Qwen voice
 
 eSpeak NG is the default. For local Qwen3-TTS CustomVoice 0.6B, run the following in one terminal. Setup downloads about 896 MB of additional model data and builds the CPU server.

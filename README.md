@@ -25,6 +25,7 @@ The installer downloads models and tools. Dictation runs locally. Clipboard hist
 - [Speech benchmarks](linux/RESEARCH.md)
 - [Apple Neural Engine experiments](linux/ANE.md)
 - [Linux model runtime research](linux/WARREN.md)
+- [Mac app compatibility checks](linux/MAC-APPS.md)
 
 Open `linux/index.html` locally for a simulated walkthrough. Optional desktop guidance uses local OCR, KDE Spectacle and a temporary overlay. The Cua integration lists visible apps. The experimental Parakeet path has not been validated on M1 Pro.
 

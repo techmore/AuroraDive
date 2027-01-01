@@ -9,7 +9,7 @@ exec nix shell --impure --expr '
   unset DISPLAY WAYLAND_DISPLAY XDG_RUNTIME_DIR
   export DBUS_SESSION_BUS_ADDRESS=disabled: QT_QPA_PLATFORM=offscreen
   export PYTHONDONTWRITEBYTECODE=1 PYTHONPATH="$PWD/linux:$PWD/tests"
-  python3 -m unittest test_cleanup test_recognize test_voice test_paste point_test test_speech test_inline test_live
+  python3 -m unittest test_cleanup test_recognize test_voice test_paste point_test test_speech test_inline test_live test_macinspect
   bash linux/test.sh
   echo "Synthetic OCR tests passed."
 '
