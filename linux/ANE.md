@@ -33,3 +33,9 @@ On the 14-inch T6000, the pinned v0.7.58 verification passed all seven checks. T
 Two passes over the same 3.69-second synthetic English recording returned the expected ten words. The pipeline took 3.77 seconds on pass one and 1.16 seconds on pass two in the same process. The device counter reached three jobs and wedged stayed zero. These are functional checks under heavy concurrent compilation, not idle benchmarks. Only the encoder ran on the ANE. Audio preparation, decoding and text insertion still take time.
 
 The CLI processes complete clips. Starting it separately for each draft would lose the session reuse measured here. Compare a resident worker against an incremental streaming recognizer before switching the live mic.
+
+## Live dictation with the resident worker
+
+The live path uses the wheel's `python -m coreml.parakeet_dictation --worker` command. Set `AURORADIVE_STT=parakeet` and `AURORADIVE_ANE_WORKER` to the absolute path of an executable that launches that command in the verified environment. Set `MLX_OMARCHY_PARAKEET_TOOL` to the installed Python CLI, `MLX_OMARCHY_WHOLE_ENCODER_BUNDLE` to its pinned whole encoder directory and `ANE_ISLAND_MODE=resident-batch`. The worker needs the wheel's MLX and coreml imports, libane, Vulkan, glslc and the verified cache. The per-machine Nix wrapper is local to this Mac. Set up the CPU Parakeet backend for fallback.
+
+Run `./linux/test-mic` with those variables before starting a fresh tray. The test uses synthetic speech, a PipeWire loopback and a temporary fake clipboard. Check device counters before and after. The worker receives silent warm-up audio once, then 16 kHz float samples over private pipes. Busy drafts are skipped. A final waits for the current request and includes 300 ms of silence. A timeout or failed worker disables ANE for that session. Remove the worker variable to use CPU Parakeet alone.

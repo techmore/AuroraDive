@@ -13,7 +13,6 @@ app.setQuitOnLastWindowClosed(False)
 mic = Mic()
 drafts = []
 mic.text.textChanged.connect(lambda: drafts.append(mic.text.toPlainText()) if mic.state == "recording" and mic.text.toPlainText() else None)
-mic.toggle()
 
 
 def play():
@@ -29,6 +28,8 @@ def check():
     print(mic.status.text(), mic.text.toPlainText())
     assert mic.temp is None
     print("Live previews:",len(drafts))
+    if mic.ane:
+        assert mic.ane.enabled and mic.ane.seq >= 3
     assert drafts and player.wait(timeout=1) == 0
     assert "apps" in (tmp / "copied").read_text().lower()
     timer.stop()
@@ -44,6 +45,17 @@ def cancel():
 
 timer = QTimer()
 timer.timeout.connect(check)
-timer.start(150)
-QTimer.singleShot(650, play)
+def begin():
+    if mic.ane:
+        assert mic.ane.enabled
+        if mic.ane.callback:
+            QTimer.singleShot(100, begin)
+            return
+    mic.toggle()
+    timer.start(150)
+    QTimer.singleShot(650, play)
+
+if mic.ane:
+    app.aboutToQuit.connect(mic.ane.close)
+QTimer.singleShot(0, begin)
 sys.exit(app.exec())

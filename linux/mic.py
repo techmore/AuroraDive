@@ -11,6 +11,7 @@ from PyQt6.QtGui import QIcon
 from PyQt6.QtNetwork import QLocalServer, QLocalSocket
 from PyQt6.QtWidgets import (QApplication, QDialog, QLabel, QPushButton,
                              QPlainTextEdit, QVBoxLayout, QSystemTrayIcon, QMenu)
+from ane_live import AneLive
 from speech import CACHE, PARAKEET, Recognizer
 from paste import PortalPaste
 from focus import FocusGuard
@@ -38,6 +39,8 @@ class Mic(QDialog):
         self.timer.timeout.connect(self.stop)
         self.rec = QProcess(self)
         self.engine = Recognizer()
+        path = os.getenv("AURORADIVE_ANE_WORKER")
+        self.ane = AneLive(path, self) if self.engine.parakeet and path else None
         self.warm = QProcess(self)
         self.pcm = bytearray()
         self.preview = QProcess(self)
@@ -146,13 +149,20 @@ class Mic(QDialog):
         if len(self.pcm) % 2 or max(map(abs, memoryview(self.pcm[-24000:]).cast("h")), default=0) < 160:
             return
         sample = self.pcm[-256000:]
+        if self.ane and self.ane.enabled:
+            self.ane.submit(sample, self.draft_result)
+            return
         path = self.audio.with_name("draft.wav")
         self.preview.start(*self.engine.prepare(path, sample, final=False))
 
     def preview_ready(self, code, status):
         raw = bytes(self.preview.readAllStandardOutput())
         self.preview.readAllStandardError()
-        if code or self.state != "recording":
+        if not code:
+            self.draft_result(raw)
+
+    def draft_result(self, raw):
+        if not raw or self.state != "recording":
             return
         draft = self.engine.result(raw, final=False).text
         if not draft:
@@ -251,10 +261,23 @@ class Mic(QDialog):
             self.finish("No audio detected. Check microphone mute.")
             return
         self.state = "transcribing"
-        self.stt.start(*self.engine.prepare(self.audio, self.pcm, final=True))
+        if self.ane and self.ane.enabled:
+            self.ane.submit(self.pcm + bytes(9600), self.ane_final, final=True)
+        else:
+            self.ane_final(None)
+
+    def ane_final(self, raw):
+        if self.state != "transcribing":
+            return
+        if raw and raw.strip():
+            self.final_result(raw, 0)
+        else:
+            self.stt.start(*self.engine.prepare(self.audio, self.pcm, final=True))
 
     def transcribed(self, code, status):
-        raw = bytes(self.stt.readAllStandardOutput())
+        self.final_result(bytes(self.stt.readAllStandardOutput()), code)
+
+    def final_result(self, raw, code):
         if self.state != "transcribing":
             return
         text = self.engine.result(raw, final=True).text
@@ -304,6 +327,8 @@ class Mic(QDialog):
             cue("copied" if message.startswith(("Copied", "Paste sent")) else "error")
         self.timer.stop()
         self.live.cancel()
+        if self.ane:
+            self.ane.cancel()
         self.words = None
         self.pcm.clear()
         if self.temp:
@@ -376,6 +401,8 @@ def main():
     QTimer.singleShot(100, lambda: mic.indicate("idle"))
     app.aboutToQuit.connect(mic.cancel)
     app.aboutToQuit.connect(mic.indicator.closeWriteChannel)
+    if mic.ane:
+        app.aboutToQuit.connect(mic.ane.close)
     app.aboutToQuit.connect(mic.guard.close)
     app.aboutToQuit.connect(mic.portal.close)
     if "--show" in sys.argv:

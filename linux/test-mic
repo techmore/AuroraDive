@@ -14,5 +14,5 @@ chmod +x "$tmp"/{pw-record,wl-copy}
 export PATH="$tmp:$PATH" QT_QPA_PLATFORM=offscreen
 sleep 0.5
 kill -0 "$loop"
-ulimit -c 0; QT_FORCE_STDERR_LOGGING=1 timeout 15 python3 -u -X faulthandler -B test_mic.py
+ulimit -c 0; QT_FORCE_STDERR_LOGGING=1 timeout 50 python3 -u -X faulthandler -B test_mic.py
 '
