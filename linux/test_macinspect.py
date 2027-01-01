@@ -249,7 +249,8 @@ class VerdictTests(Case):
         self.assertEqual(self.status(thin(), self.host(arch="riscv64")), ["uncertain", "uncertain"])
 
     def test_bundled_frameworks(self):
-        for name, status in (("Kit", "candidate"), ("Electron Framework", "uncertain")):
+        for name, status in (("Kit", "candidate"), ("Electron Framework", "uncertain"),
+                             ("Brave Browser Framework", "uncertain")):
             self.write(f"{name}.framework/{name}", b"")
             link = dylib(f"@executable_path/{name}.framework/{name}")
             result = self.results(thin(commands=[build(), link]))[0]

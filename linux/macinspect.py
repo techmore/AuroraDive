@@ -37,7 +37,7 @@ SUPPORT = {
     ("x86_64", "Darling", "arm64"): ("maybe", "Darling's arm64 support on x86_64 hosts was not confirmed"),
 }
 SCION_GAPS = {"AVFoundation", "CFNetwork", "CloudKit", "CoreImage", "Network", "StoreKit"}
-BROWSER = {"Electron Framework", "Chromium Embedded Framework"}
+BROWSER = {"Electron Framework", "Chromium Embedded Framework", "Brave Browser Framework"}
 METAL = {"Metal", "MetalKit", "MetalFX"}
 
 
