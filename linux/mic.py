@@ -141,7 +141,8 @@ class Mic(QDialog):
             return
         if self.preview.state() != QProcess.ProcessState.NotRunning:
             return
-        self.next_preview = len(self.pcm) + 19200
+        interval_ms = 320 if self.engine.parakeet else 600
+        self.next_preview = len(self.pcm) + interval_ms * 32
         if len(self.pcm) % 2 or max(map(abs, memoryview(self.pcm[-24000:]).cast("h")), default=0) < 160:
             return
         sample = self.pcm[-256000:]
@@ -201,7 +202,7 @@ class Mic(QDialog):
             self.temp = tempfile.TemporaryDirectory(dir=os.environ.get("XDG_RUNTIME_DIR"))
             self.audio = Path(self.temp.name) / "input.wav"
             self.pcm.clear()
-            self.next_preview = 25600
+            self.next_preview = (500 if self.engine.parakeet else 800) * 32
             self.state = "recording"
             self.text.clear()
             if self.background and self.portal.ready:
